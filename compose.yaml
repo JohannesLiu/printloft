@@ -1,0 +1,199 @@
+# The whole site. Settings go in .env (copy .env.example); you should not need to edit this file.
+#
+#   docker compose up -d --build     start, and apply changes to .env
+#   docker compose logs setup        what the setup step did
+#
+# Six pieces:
+#   site      PrintFloor (official image) started through layer/launcher.py. The only one with a port.
+#   print     kobra-s1-print, the Print tab. Built from its public source at a fixed commit.
+#   handover  takes the G-code that the Slicer tab sends and files it on the Print tab. It never starts a print.
+#   pancake   PancakeSlicer (official image), the Slicer tab.
+#   keys      runs once: makes the key that the site and the Print tab share.
+#   setup     runs once per "up": writes the printers, the slicer presets and the e-mail settings.
+
+name: printloft
+
+x-safe: &safe
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-site-image: &site-image ${SITE_IMAGE:-ghcr.io/pomeroyfamily/pf-printfloor:0.31.0@sha256:70dac4baf4607fec075f0e354e8169b9a83bddd142ddbe463cfb2d96fc687230}
+
+x-print-image: &print-image
+  image: ${PRINT_IMAGE:-printloft-print:d4dd466}
+  build:
+    # Upstream publishes no image, so Docker builds it from the source at this commit. It downloads Anycubic Slicer Next
+    # from Anycubic's own server and checks its SHA-256.
+    context: https://github.com/mZ738/kobra-s1-print.git#d4dd466fabaf51fe99b03c26b5c07d7e5eb64bad
+  platform: linux/amd64   # Anycubic ships the slicer for x86-64 only
+
+services:
+  site:
+    <<: *safe
+    image: *site-image
+    command: [python, /loft/launcher.py]
+    depends_on:
+      keys: {condition: service_completed_successfully}
+      print: {condition: service_healthy}
+      pancake: {condition: service_healthy}
+    ports:
+      - "${BIND:-127.0.0.1}:${PORT:-8765}:8765"
+    environment:
+      HOME: /tmp
+      TZ: ${TZ:-UTC}
+      PRINTER_DASH_DATA: /data
+      PRINTER_DASH_PORT: "8765"
+      PRINTER_DASH_ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      PF_UPDATES: "0"   # the version is fixed by the image above
+      # The tabs: key|name|address. The addresses are inside this compose project.
+      PF_APPS: "overview|总览|http://127.0.0.1:8765/loft/overview;floor;slicer|切片|http://pancake:6868;print|打印|http://print:8080;control|控制|http://127.0.0.1:8765/loft/control;people|人员|http://127.0.0.1:8765/loft/people"
+      LOFT_GATE_KEY_FILE: /keys/gate.key
+      LOFT_SYSTEM_KEY: /boot/system.key
+      LOFT_AUTH: ${AUTH:-open}
+      LOFT_OWNER: ${OWNER_NAME:-owner}
+      LOFT_AUTH_USER_HEADER: ${AUTH_USER_HEADER:-}
+      LOFT_AUTH_GROUPS_HEADER: ${AUTH_GROUPS_HEADER:-}
+      LOFT_ADMIN_GROUPS: ${ADMIN_GROUPS:-}
+      LOFT_MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+      LOFT_ACCESS_URL: ${ACCESS_URL:-}
+      LOFT_WALL_ORIGIN: ${WALL_ORIGIN:-}
+      LOFT_SECOND_CAMERAS: ${SECOND_CAMERAS:-}
+      LOFT_API_HOST: ${API_ONLY_HOST:-}
+      PRINTFARM_API_KEYS: ${API_KEYS:-}
+      PRINTFARM_INBOX_URL: http://handover:8081
+    volumes:
+      - ./layer:/loft:ro
+      - site-data:/data
+      - keys:/keys:ro
+      - boot:/boot
+    tmpfs: ["/tmp:size=1g,mode=1777"]
+    networks: [printing, slicing]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/printers', timeout=8)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+      start_interval: 3s
+
+  print:
+    <<: [*safe, *print-image]
+    command: [python3, /loft/print_page.py]
+    depends_on:
+      keys: {condition: service_completed_successfully}
+    environment:
+      HOME: /tmp
+      TZ: UTC   # the pages turn these times into the reader's own; keep it UTC
+      MAX_UPLOAD_MB: "200"
+      LOFT_GATE_KEY_FILE: /keys/gate.key
+    volumes:
+      - ./layer:/loft:ro
+      - print-data:/data
+      - keys:/keys:ro
+    tmpfs: ["/tmp:size=2g,mode=1777"]
+    networks: [printing]
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=8)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+      start_interval: 3s
+
+  handover:
+    <<: [*safe, *print-image]
+    command: [python3, /loft/handover.py]
+    depends_on:
+      print: {condition: service_healthy}
+    environment:
+      HOME: /tmp
+      TZ: UTC
+      MAX_UPLOAD_MB: "200"
+    volumes:
+      - ./layer:/loft:ro
+      - print-data:/data
+    tmpfs: ["/tmp:size=1g,mode=1777"]
+    networks: [slicing]
+    healthcheck:
+      test: [CMD, python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/api/version', timeout=8)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 3s
+
+  pancake:
+    <<: *safe
+    image: ${PANCAKE_IMAGE:-ghcr.io/zimengxiong/pancakeslicer:0.6.0@sha256:6e7883ea04ca3a4d5971df59f3038651b4811a9a94dffcfe42c6f85800471b88}
+    environment:
+      ORCA_WEB_BASE_PATH: /slicer
+      ORCA_WEB_ALLOWED_HOSTS: localhost${ALLOWED_HOSTS:+,${ALLOWED_HOSTS}}
+      ORCA_WEB_PRINTER_NETWORK: handover   # the only "printer" it may talk to
+      ORCA_WEB_MAX_UPLOAD_MB: "200"
+      ORCA_WEB_MAX_JOBS: "1"
+      PANCAKE_STAGE_CACHE_MAX_MB: "1024"
+    volumes:
+      - pancake-data:/data
+    tmpfs: ["/tmp:size=2g,mode=1777"]
+    networks: [slicing]
+    healthcheck:
+      test: [CMD, /usr/bin/node, -e, "fetch('http://127.0.0.1:6868/api/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+      start_interval: 3s
+
+  keys:
+    image: *site-image
+    user: "0:0"
+    command: [python, /setup/keys.py]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./setup:/setup:ro
+      - keys:/keys
+      - boot:/boot
+
+  setup:
+    image: *site-image
+    command: [python, /setup/setup.py]
+    network_mode: service:site   # it talks to the site from inside, with the key the site writes at start
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      site: {condition: service_healthy}
+      handover: {condition: service_healthy}
+    environment:
+      PRINTERS: ${PRINTERS:-}
+      SLICER_HOST: ${ALLOWED_HOSTS:-localhost}
+      SITE_URL: ${SITE_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_TO: ${MAIL_TO:-}
+    volumes:
+      - ./setup:/setup:ro
+      - keys:/keys:ro
+      - boot:/boot:ro
+
+networks:
+  printing:             # site and print reach the printers on your LAN through this one
+  slicing:
+    internal: true      # the slicer and the inbox have no way out, neither to your LAN nor to the internet
+
+volumes:
+  site-data:            # printers, history, photos, who did what
+  print-data:           # G-code files, print settings, spools
+  pancake-data:         # slicer presets and projects
+  keys:
+  boot:

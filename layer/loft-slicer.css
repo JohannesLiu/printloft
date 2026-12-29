@@ -1,0 +1,105 @@
+/* 「切片」页（PancakeSlicer）由首页的 loft.js 加上这一份：上游的文件一个字不改，只在它后面盖样式。
+   主要是把它的变量换成 pf-ui.css 的那一套颜色、圆角、字体；上游改版只要变量名还在就不会坏。
+   三维画面自己读 --canvas / --bed-* / --accent / --line-strong / --danger，只认六位的 #rrggbb，不能写 var()、color-mix() 算出来的颜色。
+   它只在这一页载入时读一次：本站切了亮暗，界面马上跟着换，三维画面要等这一页重新载入才换（重新载入会丢掉没存的摆放，所以不替人做）。 */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url("/static/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
+
+:root:root:root.orca-parity {
+  color-scheme: dark;
+  --font-ui: Inter, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  /* 底 → 面 → 浮起一层，和其它页面同一组灰 */
+  --canvas: #0E0E11; --sunken: #141418;
+  --chrome: #1A1A1F; --panel: #1A1A1F; --section-header: #1A1A1F;
+  --chrome-raised: #1F1F25; --surface: #1F1F25; --group-fill: #1F1F25; --raised: #1F1F25; --control-bg: #1F1F25; --selector-bg: #1F1F25;
+  --overlay: #26262D; --hover: #26262D;
+  --line: #2A2A31; --frame: #2A2A31; --rule: #2A2A31; --line-strong: #3A3A43; --border-control: #3A3A43;
+  --loft-track: #2C2C33; --loft-picked: #1A1A1F;                /* 分段条的底、选中的那一段 */
+  --on-chrome: #F5F5F7; --ink: #F5F5F7; --ink-2: #E4E4E8; --label: #E4E4E8; --selected-foreground: #F5F5F7;
+  --on-chrome-dim: #A1A1AA; --ink-3: #A1A1AA; --muted: #A1A1AA; --ink-disabled: #8E8E96; --disabled-foreground: #8E8E96;
+  /* 强调色是蓝；黄只留给「要留意」 */
+  --accent: #3B8EFF; --accent-strong: #5A9FFF; --accent-pressed: #2F7DE6; --on-accent: #0E0E11; --accent-text: #8DBBFF;
+  --selection-fill: #16253D; --focus: #3B8EFF; --info: #8DBBFF;
+  --success: #34D07F; --warn: #FFB340; --status-warn: #FFB340; --changed: #FFB340; --danger: #FF5A66; --danger-tint: #3A1B20;
+  --bed-plate: #26262D; --bed-texture: #1F1F25; --bed-grid: #4A4A54; --bed-outline: #A1A1AA;
+  --scrim: rgba(8, 8, 10, .55); --shadow-pop: 0 10px 30px -12px rgba(0, 0, 0, .6); --swatch-ring: rgb(255 255 255 / .24); --icon-filter: grayscale(1) brightness(1.15);
+  --loft-gc-param: #8FC6F0; --loft-gc-number: #E6C07B; --loft-gc-fill: #7FD6A8; --loft-gc-flow: #F0A3D0; --loft-axis-z: #6F9CF0;   /* 上游深色时的几个字色，见下面「不走变量」那一段 */
+  /* 圆角同 pf-ui.css；斜切的页签拉直 */
+  --r-1: 6px; --r-2: 8px; --r-3: 10px; --control-radius: 8px;
+  --slant-angle: 0deg; --slant-radius: 8px; --segment-active: var(--loft-picked);
+}
+:root:root:root.orca-parity[data-loft-theme="light"] {       /* 亮暗跟着本站走（loft.js 写上来的），不看它自己存的那一份 */
+  color-scheme: light;
+  --canvas: #F2F2F5; --sunken: #F5F5F7;
+  --chrome: #FFFFFF; --panel: #FFFFFF; --section-header: #FFFFFF;
+  --chrome-raised: #F5F5F7; --surface: #F5F5F7; --group-fill: #F5F5F7; --raised: #FFFFFF; --control-bg: #FFFFFF; --selector-bg: #FFFFFF;
+  --overlay: #FFFFFF; --hover: #ECECF0;
+  --line: #E3E3E8; --frame: #E3E3E8; --rule: #E3E3E8; --line-strong: #C9C9D1; --border-control: #C9C9D1;
+  --loft-track: #ECECF0; --loft-picked: #FFFFFF;
+  --on-chrome: #1D1D1F; --ink: #1D1D1F; --ink-2: #2E2E33; --label: #2E2E33; --selected-foreground: #1D1D1F;
+  --on-chrome-dim: #64646A; --ink-3: #64646A; --muted: #64646A; --ink-disabled: #8E8E93; --disabled-foreground: #8E8E93;
+  --accent: #0A66D6; --accent-strong: #0A58BA; --accent-pressed: #084C9F; --on-accent: #FFFFFF; --accent-text: #0A58BA;
+  --selection-fill: #E6F0FC; --focus: #0A66D6; --info: #0A58BA;
+  --success: #1E7F4A; --warn: #8A5A00; --status-warn: #8A5A00; --changed: #8A5A00; --danger: #C21F33; --danger-tint: #FCE4E8;       /* 红字要在浅红底上看得清（4.9:1），所以比其它页的红深一点 */
+  --bed-plate: #F2F2F6; --bed-texture: #E9E9EE; --bed-grid: #8E8E98; --bed-outline: #6E6E73;
+  --scrim: rgba(16, 16, 20, .4); --shadow-pop: 0 10px 30px -12px rgba(16, 16, 20, .3); --swatch-ring: rgb(0 0 0 / .38); --icon-filter: grayscale(1);
+  --loft-gc-param: #1D6FA5; --loft-gc-number: #9A6400; --loft-gc-fill: #0F7A4C; --loft-gc-flow: #A3326F; --loft-axis-z: #3B6FD0;
+}
+
+/* 上游有几处没用变量：正文字体、按钮和弹出层的圆角 */
+.orca-parity body { font-family: var(--font-ui); }
+.orca-parity .fr-add kbd { opacity: 1; }                 /* 蓝底上的快捷键，半透明看不清 */
+.orca-parity :is(.dropdown, .side-btn, .menu-title, .app-menu-button) { border-radius: var(--r-2); }
+.orca-parity :is(.orca-menu, .info-pop, .pf-changes-pop, .transform-floating, .control-tooltip) { border-radius: var(--r-3); }
+.orca-parity :is(.menu-item, .pk-row, .pk-option) { border-radius: var(--r-1); }
+
+/* 它自己也存着一份亮暗（Preferences 里的 Theme，默认深色），有几处只认那一份、不走变量：和本站的对不上时，就是浅底上的浅字、浅线。
+   这几处一律照本站的来。选择器要压过上游的 :root.orca-parity[data-theme=…] 那几条（最高 0,5,0）。 */
+:root:root:root.orca-parity :is(.gcode-bench, .gcode-group) { --gc-param: var(--loft-gc-param); --gc-number: var(--loft-gc-number); --gc-string: var(--loft-gc-number); --gc-placeholder: var(--loft-gc-fill); --gc-control: var(--loft-gc-flow); }
+:root:root:root.orca-parity .axis.z { color: var(--loft-axis-z); }
+:root:root:root.orca-parity[data-loft-theme="light"] .xf .axis.z { color: var(--label); }     /* 上游浅色时，这一处的 X Y Z 都是正文色 */
+:root:root:root.orca-parity[data-loft-theme="light"] .xf-grid:has(.manip-num:disabled) .axis.z { color: var(--ink-3); }     /* 填不了的时候三个字母一起变灰 */
+/* 图标是图片，上游按它存的亮暗挑「深色用」（地址里有 /dark/，浅线）还是「浅色用」（深线）的那一套。和本站对不上的反相，色相再转回来；
+   工具条里的本来就去了色，照旧。画面左下角那几个圆按钮自带底色，不动（它旁边弹出的剖面那一条里的要动）。 */
+.orca-parity :is(.toolbar, .canvas-toolbar, .tb-tool, .icon-btn) { --loft-icon: var(--icon-filter); }
+:root:root:root.orca-parity[data-loft-theme="light"] img[src*="/images/dark/"]:not(.canvas-tools img:not(.canvas-section-panel img)),
+:root:root:root.orca-parity:not([data-loft-theme="light"]) img[src*="/images/"][src*=".svg"]:not([src*="/images/dark/"], .canvas-tools img:not(.canvas-section-panel img)) { filter: invert(1) hue-rotate(180deg) var(--loft-icon, grayscale(0)); }
+/* 所以它的 Theme 选哪个都看不出区别：Preferences 里那一行收起来，免得有人以为坏了（命令面板里的 Theme: … 收不掉） */
+.orca-parity .form-row:has([aria-label="Theme"]) { display: none; }
+
+/* 分段条和页签：灰底条里选中的那个浮起来，和其它页面一样；上游是整块强调色 */
+.orca-parity :is(.seg.seg, .page-bar) { box-sizing: border-box; padding: 3px; border: 0; border-radius: var(--r-2); background: var(--loft-track); box-shadow: none; }
+.orca-parity .page-bar { margin: var(--s-3) var(--s-3) var(--s-3) var(--space-section); }
+.orca-parity .page-tab { flex: 1 1 auto; }
+.orca-parity .seg.seg > button::before, .orca-parity .page-tab::before, .orca-parity .page-tab::after { content: none; }
+.orca-parity :is(.seg.seg > button, .page-tab) { min-height: 0; border-radius: var(--r-1); box-shadow: none; }
+.orca-parity :is(.seg.seg > button, .page-tab):is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], .on) { background: var(--loft-picked); color: var(--ink); }
+/* 上游把键盘焦点的框画在上面去掉的那几个 ::before 上，自己的 outline 关了（0,3,1）：补回来，不然按 Tab 看不出走到哪 */
+.orca-parity:not([data-input=pointer]) :is(.seg.seg > button, .page-tab):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }     /* 画在里面：外面那一圈会被条的边裁掉、被旁边那一段盖住 */
+/* 画面上方选打印板的那一排：上游给选中的那块用 --segment-active，这里它是分段条的底色，和没选中的几乎一样 */
+.orca-parity .plate-choice.plate-choice button[aria-pressed="true"] { border-color: var(--accent); background: var(--selection-fill); color: var(--accent-text); }
+
+/* 顶栏下面那一行：高度、左右边距、按钮大小同其它四页 */
+.orca-parity .compact-topbar { --h-control: 36px; height: 61px; min-height: 61px; }
+.orca-parity .compact-topbar .tabbar { height: 36px; }
+.orca-parity .compact-topbar .seg.view-switch { height: 36px; }
+.orca-parity .compact-topbar :is(.menu-title, .seg > button, .tabbar-actions button) { height: 36px; font: 500 14px/20px var(--font-ui); }
+.orca-parity .compact-topbar .seg > button { height: 30px; }
+@media (min-width: 900px) {
+  .orca-parity .compact-topbar { padding: 0 calc(28px + var(--loft-sbw, 0px)) 0 28px; }     /* 右边多让一条滚动条的宽，和顶栏、其它几页对齐（loft.js 写上来的） */
+}
+/* 最左边那个菜单（Edit、Calibration、Settings、Help 都只在里面，不能收起来）：上游画的是它自己的彩色标志，换成三条横线，跟着字的颜色。手机上一样 */
+.orca-parity .app-menu-button > img { display: none; }
+.orca-parity .app-menu-button::before { content: ""; width: 16px; height: 12px; background: linear-gradient(currentColor 2px, transparent 2px) 0 0 / 100% 5px; }
+.orca-parity .order-bar .orca-range-thumb { box-shadow: 0 0 0 3px var(--selection-fill); }    /* 上游写死的黄圈 */
+/* 切片进度：上游是强调色从左往右填，字压在上面；蓝底上的字不到 3:1，换成浅一档的填色 */
+.orca-parity .tabbar-actions .slant.slicing:disabled { --slant-bg: linear-gradient(90deg, var(--selection-fill) var(--p, 0%), var(--sunken) var(--p, 0%)); }
+/* 「没装料」「关着」这几处是说明，不是点不了的按钮：用说明文字的灰，不用禁用的灰（浅色时不到 3:1） */
+.orca-parity :is(.rail-tile-swatch.is-empty, .rail-tile .is-off, .device-tile [data-tone=off]) { color: var(--ink-3); }
+/* 右边几个按钮：斜切时互相压住 6px，拉直后隔开 */
+.orca-parity .tabbar-actions.tabbar-actions > * + * { margin-left: 0; }
+
+/* 打印机按钮：上游写的是机型，两台都是「Kobra S1」；换成选中的那一台的名字（loft.js 写在 data-loft 里） */
+.pk-name[data-loft] { font-size: 0; }
+.pk-name[data-loft]::before { content: attr(data-loft); font-size: 13px; }
+/* 料槽号：黑字更清楚的用黑字（loft.js 按底色算的） */
+.orca-parity [data-loft-ink="dark"][data-loft-ink] { color: #1a1a1a; }

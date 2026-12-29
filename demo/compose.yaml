@@ -1,0 +1,41 @@
+# Two pretend printers instead of yours, to look around without a machine:
+#
+#   docker compose -p printloft-demo -f compose.yaml -f demo/compose.yaml up -d --build
+#   docker compose -p printloft-demo -f compose.yaml -f demo/compose.yaml down -v     (removes the demo and its data)
+#
+# "-p printloft-demo" keeps the demo's data apart from the real site. See demo/fake_printer.py.
+
+x-fake: &fake
+  image: ${SITE_IMAGE:-ghcr.io/pomeroyfamily/pf-printfloor:0.31.0@sha256:70dac4baf4607fec075f0e354e8169b9a83bddd142ddbe463cfb2d96fc687230}
+  command: [python, /demo/fake_printer.py]
+  volumes: ["./demo:/demo:ro"]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18910/info', timeout=4)"]
+    interval: 30s
+    start_period: 30s
+    start_interval: 2s
+
+services:
+  fake-left:
+    <<: *fake
+    environment: {FAKE_NAME: Left, FAKE_SLOTS: "0", FAKE_SPEED: "${FAKE_SPEED:-60}"}
+    networks: {printing: {ipv4_address: "${DEMO_NET:-10.231.77}.50"}}
+  fake-right:
+    <<: *fake
+    environment: {FAKE_NAME: Right, FAKE_SLOTS: "4", FAKE_SPEED: "${FAKE_SPEED:-60}"}
+    networks: {printing: {ipv4_address: "${DEMO_NET:-10.231.77}.51"}}
+  setup:
+    depends_on:
+      fake-left: {condition: service_healthy}
+      fake-right: {condition: service_healthy}
+    environment:
+      PRINTERS: "Left Kobra S1=${DEMO_NET:-10.231.77}.50, Right Kobra S1=${DEMO_NET:-10.231.77}.51 slots=4"
+
+networks:
+  printing:
+    ipam:
+      config: [{subnet: "${DEMO_NET:-10.231.77}.0/24"}]

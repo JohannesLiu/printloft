@@ -1,0 +1,234 @@
+/* 「总览」「控制」「人员」三个页面。颜色、字体、圆角都用首页的变量（pf-ui.css，launcher.py 核对名字还在不在），这里不另定颜色。 */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 14px; }
+@media (pointer: coarse) { html { font-size: 16px; } }      /* 手机、平板 */
+body { margin: 0; padding: 0 var(--page-x) 20px; display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; background: var(--bg); color: var(--ink);
+  font: 500 1rem/1.35 var(--font-sans); font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2, .numbers dd { font-family: var(--font-num); letter-spacing: -.01em; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.286rem; overflow-wrap: anywhere; }       /* 18px，同 Floor 的卡片 */
+h3 { font-size: 1rem; color: var(--muted); }
+.muted { color: var(--muted); }
+/* 顶栏下面那一行：底色、边线、内边距是 pf-ui.css 的 .in-shell .top，和 Floor 的筛选那一行一样高。
+   标题就是顶栏里亮着的页签，六页都不另写大标题；单独打开（没有顶栏）和挂墙屏才显示 */
+.top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 calc(-1 * var(--page-x)) 6px; line-height: var(--ctl-h); }
+.framed .top h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.top h1 { margin-right: .75rem; }
+.top time { margin-left: auto; font-weight: 600; }
+@media (min-width: 900px) { .in-shell .top { position: sticky; top: 0; z-index: 5; } }
+.stale { color: var(--fail); font-weight: 700; }
+/* 那一行里的数：和「设备」页的按钮一样高、一样的边框，手机上那一页的「All 2」也是它；点不了，所以没有按钮的底影 */
+.stats { display: flex; flex-wrap: wrap; gap: .5rem; }
+.stat { display: inline-flex; align-items: center; gap: .4em; min-height: var(--ctl-h); padding: 0 .85em; border: 1px solid var(--line); border-radius: var(--radius-btn); color: var(--muted); font-size: var(--ctl-fs); line-height: 1.25; white-space: nowrap; }
+.stat b { color: var(--ink); font-weight: 600; }
+.stat[style]::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--tone, var(--idle)); }
+.card { min-width: 0; min-height: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
+.head { display: flex; align-items: center; gap: .3rem .75rem; flex-wrap: wrap; }
+.printer > .head > .pill { margin-left: auto; }           /* 名字在左，状态在右，和「设备」「打印」一样 */
+.head > .line { flex-basis: 100%; }                        /* 一整句话，自己占一行 */
+.pill { display: inline-flex; align-items: center; gap: .45rem; padding: .15rem .75rem .15rem .6rem; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: .93rem; font-weight: 600; }
+.pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--tone, var(--idle)); }
+.printers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 14px; min-height: 0; }
+.printer { display: flex; flex-direction: column; gap: .7rem; }
+.card.printer { position: relative; overflow: hidden; }
+.printer > .head { min-height: var(--ctl-h-sm); }
+.card.printer::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--tone, var(--idle)); }   /* 状态色条，同 Floor */
+canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.eyes { display: flex; gap: .7rem; min-height: 0; }
+.shot, .part { position: relative; min-width: 0; overflow: hidden; border-radius: var(--radius-row); background: var(--canvas-dark); }
+.shot { flex: 1 1 0; aspect-ratio: 16 / 9; }
+.shot span { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: #fff; }
+.shot span:empty { display: none; }
+.views { position: absolute; right: .6rem; bottom: .6rem; left: .6rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }      /* 画面上的按钮：换摄像头、放大 */
+.part { flex: 0 0 34.6%; display: grid; place-items: center; min-height: 3.5rem; }
+.part canvas { position: absolute; inset: 0; }
+.part p { padding: .75rem; text-align: center; white-space: pre-line; color: #A1A1AA; }        /* 底一直是深的，字也就一直是浅的 */
+/* 打印板没清：压在画面下沿的一条，和「设备」页的 .loft-plate 一个样子 */
+.pickup { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 6px 6px 6px 12px; background: color-mix(in srgb, var(--paused) 24%, var(--surface)); }
+.shot:has(> .pickup:not([hidden])) > .views { bottom: calc(var(--ctl-h-sm) + 12px + .6rem); }     /* 画面上的按钮让到它上面 */
+@media (pointer: coarse) { .shot:has(> .pickup:not([hidden])) > .views { bottom: calc(44px + 12px + .6rem); } }      /* 手指点的屏幕上「已取走」有 44px */
+
+/* ---- 总览 */
+.job { display: flex; align-items: baseline; gap: .75rem; font-weight: 700; }
+.job b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { flex: none; height: .7rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--track); }
+.bar.rest { visibility: hidden; }
+.bar i { display: block; height: 100%; background: var(--tone, var(--printing)); }
+.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem .75rem; }
+.numbers dt, .facts dt { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.numbers dd { font-size: 1.6rem; font-weight: 750; line-height: 1.15; white-space: nowrap; }
+.numbers small { font-size: .62em; }                       /* 单位、哪一天、总层数小一号（loft-pages.js 的 sized）：「47 小时 30 分 | 12-28 10:16 | … | 1054 / 1225」一行放得下，要紧的数照样大 */
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .45rem .75rem; }
+@media (min-width: 1200px) {                               /* 固定四列：几张卡一格对一格，大的数和下面的数也对齐。长的几样（耗材、尺寸、打印次数）都排在前两列，前两列宽一点。大的数一个字也不截：哪一格长，就往旁边宽松的格子借一点 */
+  .numbers { grid-template-columns: repeat(2, minmax(min-content, 1.1fr)) repeat(2, minmax(min-content, .9fr)); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1.1fr)) repeat(2, minmax(0, .9fr)); align-content: start; }
+  .facts > [data-k="filament"] { grid-column: span 2; }    /* 四卷四种料：一格写不下，占两格 */
+}
+.facts dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1199px) { .facts dd { white-space: normal; } }      /* 手机上几卷料、尺寸一行写不下就折行；宽屏要一格对一格，不折 */
+.chip { display: inline-block; width: .95em; height: .95em; margin-right: .15em; border: 1px solid var(--muted); border-radius: 50%; vertical-align: -.12em; }
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 14px; min-height: 0; }
+.list { display: flex; flex-direction: column; gap: .5rem; }
+.list ul { flex: 1; min-height: 0; overflow: hidden; }
+.list li { display: flex; align-items: baseline; gap: .6rem; padding: .22rem 0; }
+.list li > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.list li > b.wrap { white-space: normal; }
+.list li > :not(b) { flex: none; color: var(--muted); }
+.list li > .open { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: none; box-shadow: none; color: var(--ink); font-size: 1rem; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; }      /* 不要圆角：圆角会切掉第一个字母的左下角 */
+.list li:has(> .open) { position: relative; }
+.list li > .open::after { content: ""; position: absolute; inset: 0; }                    /* 整行都能点 */
+.list li:has(> .open):hover { background: var(--surface-2); }
+.in-shell .list li { flex-wrap: wrap; gap: 0 .6rem; }       /* 写了人名，一行可能放不下：后面几项换到下一行，不把任务名挤没。挂墙屏没有人名，照旧一行 */
+.in-shell .list li > :is(b, .open) { flex-basis: 9rem; }
+.in-shell .list li:has(> .dot) { justify-content: flex-end; }
+.in-shell .list li > span { max-width: 100%; overflow-wrap: anywhere; }
+.photo { width: min(96vw, 72rem, 125dvh); max-height: 94dvh; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); }
+.photo::backdrop { background: rgb(0 0 0 / 60%); }
+.photo .head { margin-bottom: .75rem; }
+.photo .head button { margin-left: auto; }
+dialog.photo .shot { aspect-ratio: 16 / 9; }               /* 写上 dialog：卡片里的画面怎么排，都不带到放大的窗口里 */
+dialog.photo:has(.shot) { width: min(96vw, 140dvh); }      /* 放大的摄像头画面：带鱼屏上也要比卡片里的大 */
+.pictures figure { margin: 0; }
+.pictures img { display: block; width: 100%; max-height: 74dvh; object-fit: contain; border-radius: var(--radius-row); background: var(--canvas-dark); }
+.list li > .dot { width: .7em; height: .7em; border-radius: 50%; background: var(--tone, var(--idle)); }
+@media (max-width: 559px) { .eyes { flex-direction: column; } .shot, .part { flex: none; } .numbers dd { font-size: 1.35rem; } }       /* 手机：画面占满一行，模型图放它下面；大的数小一档，「12 小时 42 分」才放得进半行 */
+@media (min-width: 1200px) and (min-height: 700px) {      /* 宽屏：一屏放得下，不用滚动。窗口矮就缩一点字；再矮（不到 700）就放不下了，照常往下滚 */
+  [data-page="overview"] { height: 100dvh; overflow: hidden; }
+  html:has([data-page="overview"]) { font-size: clamp(12px, min(1.7vh, .95vw), 14px); }
+  [data-page="overview"] .printers { flex: 1; }
+  [data-page="overview"] .eyes { flex: 0 1 auto; }          /* 画面 16:9；高度不够时矮一点，画面自己缩进去，下面的数一个不少 */
+  [data-page="overview"] .lists { flex: 0 0 23%; }
+}
+@media (min-width: 1200px) and (min-height: 700px) and (min-aspect-ratio: 21 / 10) {     /* 带鱼屏：三个清单放到右边一栏 */
+  [data-page="overview"] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 3.4fr) minmax(0, 1fr); }
+  [data-page="overview"] .top { grid-column: 1 / -1; }
+  [data-page="overview"] .lists { grid-template: repeat(3, minmax(0, 1fr)) / minmax(0, 1fr); }
+  /* 每张卡：画面占满一行，下面左边模型图、右边数据。.eyes 不成盒子，画面和模型图直接排进卡片的格子。画面那一行最多 16:9 那么高，不够时矮一点 */
+  [data-page="overview"] .card.printer { display: grid; grid-template: auto minmax(0, max-content) auto auto auto minmax(min-content, 1fr) / minmax(0, 3fr) minmax(0, 7fr); column-gap: 1.5rem; }
+  [data-page="overview"] .card.printer > * { grid-column: 2; }
+  [data-page="overview"] .card.printer > .eyes { display: contents; }
+  [data-page="overview"] .card.printer > .head { grid-column: 1 / -1; }
+  [data-page="overview"] .card.printer .shot { grid-area: 2 / 1 / 3 / -1; min-height: 0; max-height: 100%; }
+  [data-page="overview"] .card.printer .part { grid-area: 3 / 1 / -1 / 2; }
+  [data-page="overview"] .numbers { grid-template-columns: minmax(min-content, 1.12fr) minmax(min-content, 1.36fr) minmax(min-content, 1.12fr) minmax(min-content, 1fr); }      /* 照四个数写出来的长短分：中间空出来的差不多一样多 */
+  :lang(zh) [data-page="overview"] .numbers { grid-template-columns: minmax(min-content, 1.28fr) minmax(min-content, 1.12fr) minmax(min-content, 1.28fr) minmax(min-content, 1fr); }      /* 中文的「明天」比 tomorrow 短 */
+  [data-page="overview"] .facts { grid-template-columns: repeat(2, minmax(0, 1.4fr)) repeat(2, minmax(0, .85fr)); }      /* 数据只有卡片的三分之二宽：前两列再宽一点，不然「145 × 161 × 25 mm」写不全 */
+}
+@media (min-width: 2400px) {                               /* 大屏：站远了也看得清。标签 16px、小的数 20px、大的数 36px，别的跟着放大；窗口矮就跟着小，照样一屏。上面那一行不变，六页一样 */
+  html.in-shell:has([data-page="overview"]) { font-size: clamp(14px, 1.6vh, 19px); }
+  .in-shell [data-page="overview"] .top { font-size: 14px; }
+  .in-shell [data-page="overview"] .facts dd { font-size: 1.06rem; }
+  .in-shell [data-page="overview"] .numbers dd { font-size: 1.9rem; }
+}
+@media (min-width: 2400px) and (min-aspect-ratio: 21 / 10) { html.in-shell:has([data-page="overview"]) { font-size: clamp(14px, min(1.6vh, .6vw), 19px); } }     /* 带鱼屏那种排法，数据只占卡片的三分之二：2560 宽时再小一点才写得下 */
+@media (min-width: 2400px) and (min-aspect-ratio: 21 / 10) {     /* 带鱼屏右边那一栏够宽：一条一行。先缩文件名，再缩人名，后面的状态、用时、时间不折也不截 */
+  .in-shell [data-page="overview"] .list li { flex-wrap: nowrap; gap: .5rem; }
+  .in-shell [data-page="overview"] .list li > :is(b, .open) { flex: 1 1 0; min-width: 4rem; }
+  .in-shell [data-page="overview"] .list li:has(> .dot) > span { white-space: nowrap; }
+  .in-shell [data-page="overview"] .list li > .who { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* 挂墙屏：没有顶栏，标题留着；字号跟着屏幕走，远处也看得清；底部留白不超过 16px */
+.wall { scrollbar-gutter: auto; }
+.wall body { padding: .8rem 1rem; gap: .8rem; }
+.wall .top { margin: 0; line-height: inherit; }
+.wall .stat { min-height: 2.2em; font-size: 1rem; }        /* 那几个数跟着屏幕放大 */
+.wall .top time { font-size: 1.25rem; font-weight: 700; }
+.wall :is(.printers, .lists) { gap: 1rem; }
+.wall .pill { padding: .15rem .7rem; border: 0; background: var(--tone, var(--idle)); color: var(--surface); font-size: 1rem; font-weight: 700; }      /* 实心、大一号，远处看得见 */
+.wall .pill::before { content: none; }
+.wall .card { padding: 1rem; }
+.wall .printer > .head { min-height: 0; }                  /* 墙上没有「已取走」按钮，不用给它留高度 */
+@media (min-width: 1200px) and (min-height: 700px) { html.wall:has([data-page="overview"]) { font-size: clamp(12px, min(1.65vh, .95vw), 32px); } }
+
+/* ---- 控制 */
+[data-page="control"] .printers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); }
+[data-page="control"] .shot { flex: none; }
+/* 任务：名称、进度、层数与时间。那一列写明 minmax(0, 1fr)：不写的话列宽跟着不换行的任务名走，名字一长就把百分比、进度条、层数顶出卡片 */
+.task { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.task .numbers { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .4rem .75rem; }     /* 每一列多宽，不看里面写了多长：几台的列数才一样、一列对一列 */
+.task .numbers > [data-k="filament"] { grid-column: span 2; }
+.task .numbers dd { font-size: 1.15rem; }
+.task .numbers small { font-size: .8em; }                  /* 这里的数本来就不大，单位只小一点：「tomorrow 04:28」手机上半行、电脑上一列都放得下 */
+@media (min-width: 1424px) and (max-width: 2399px) {       /* 电脑：五样排成一行，日子长的「预计完成」和耗材宽一点。再宽的屏这一栏只有 460px，照上面的折成两行 */
+  .task .numbers { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.3fr); }
+  .task .numbers > [data-k="filament"] { grid-column: auto; }
+}
+.fans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .7rem 1.5rem; }
+@media (min-width: 700px) { [data-page="control"] .shot { aspect-ratio: auto; height: clamp(14rem, var(--tall, 100dvh) - 39rem, 45rem); } }  /* 画面与全部按钮放进一屏。--tall：窗口的高，矮了几十像素的不算（loft-pages.js） */
+@media (min-width: 1000px) and (max-width: 1423px) { [data-page="control"] .shot { height: clamp(14rem, var(--tall, 100dvh) - 43.5rem, 45rem); } }      /* 两张卡并排又不够宽：耗材另起一行，画面让出这一行的高度 */
+.row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.row > .name { flex: 0 0 5.5rem; color: var(--muted); }
+.row > .now { flex: 0 0 5.5rem; font-weight: 700; }
+.steps { display: inline-flex; gap: .6rem; }               /* −5、数、+5：一起换行，不拆成两行 */
+@media (max-width: 559px) {
+  .printer > .head > .muted:not(.line) { order: 1; flex-basis: 100%; }         /* 名字、状态一行，地址和固件放下一行 */
+  .row > :is(.name, .now) { flex-basis: 4.2rem; }
+  .steps { gap: .3rem; }
+  .steps > input[type="number"] { width: 4.4rem; }
+}
+button { min-height: var(--ctl-h); padding: 0 var(--ctl-x); border: 1px solid var(--line); border-radius: var(--radius-btn); background: var(--surface); color: var(--ink); box-shadow: var(--xs-shadow); font: 500 var(--ctl-fs) var(--font-sans); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--surface-2); }
+button:disabled, input:disabled { opacity: .45; cursor: not-allowed; }
+button[aria-pressed="true"], button[aria-pressed="true"]:hover:not(:disabled) { background: var(--violet-soft); border-color: transparent; color: var(--violet-ink); }   /* --violet 是上游的变量名，值是蓝色 */
+button.danger { color: var(--fail); }
+button.danger:disabled { opacity: .7; }                    /* 停止打印：点不了的时候字也要看得清（别的 .45 只有 2:1） */
+button.taken { min-height: var(--ctl-h-sm); border-color: var(--paused); }
+/* 键盘焦点框用 pf-ui.css 那一条（2px），这里不另写：它的权重高，写了也压不过 */
+input[type="number"] { width: 6rem; min-height: var(--ctl-h); padding: 0 .6rem; border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--surface); color: var(--ink); font: 600 1rem var(--font-sans); }
+@media (pointer: coarse) { button, input[type="number"] { min-height: 44px; } }        /* 手指点的：发指令的按钮不低于 44px（pf-ui.css 触屏时给 40px）；用鼠标时仍是 --ctl-h */
+@media (pointer: coarse) { button.taken { min-height: 44px; } }        /* 「已取走」也一样：它自己那条（button.taken）更重，上面这条压不过 */
+input[type="range"] { flex: 1 1 10rem; accent-color: var(--violet); height: 2rem; margin: 0; }
+.said { min-height: 1.35em; color: var(--muted); }
+.light { margin-left: auto; }
+.said.bad { color: var(--fail); font-weight: 700; }
+/* 带鱼屏：画面在左，按钮在右，一屏放得下。右边 8 行（卡片里除画面以外的 8 块）各占自己的高度，画面比它们高出来的那一截都给最后的空行：
+   按钮挨着排在上面，不被画面撑开，也不多出一串空行的行距 */
+@media (min-width: 2400px) {
+  [data-page="control"] .card.printer { display: grid; grid-template: repeat(8, min-content) 1fr / minmax(0, 1fr) 460px; grid-auto-rows: min-content; align-items: start; column-gap: 20px; }
+  [data-page="control"] .card.printer > * { grid-column: 2; }
+  [data-page="control"] .card.printer > .shot { grid-area: 1 / 1 / -1; height: auto; aspect-ratio: 16 / 9; }
+  [data-page="control"] .printer > .head > .muted:not(.line) { order: 1; flex-basis: 100%; }      /* 右边只有 460px：名字、状态一行，固件放下一行，和手机上一样 */
+  [data-page="control"] .row > :is(.name, .now) { flex-basis: 4.6rem; }
+  [data-page="control"] .steps { gap: .4rem; }
+  [data-page="control"] .steps > input[type="number"] { width: 5rem; }
+}
+.here { outline: 3px solid var(--violet); }
+
+/* ---- 人员：上面两张说明，下面两张表；很宽的屏幕上两张表并排 */
+[data-page="people"] .top > .muted:not(:empty) { padding: calc((var(--ctl-h) - 1.45em) / 2) 0; line-height: 1.45; }    /* 没读到时这里是一整句话，手机上要折成几行；只有一行时和原来一样高 */
+[data-page="people"] .printers { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { [data-page="people"] .printers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .long { grid-column: 1 / -1; } }
+@media (min-width: 2000px) { .long { grid-column: auto; } }
+@media (min-width: 2400px) {                               /* 带鱼屏三栏：我是谁、谁能进 | 来过的人 | 活动。没有后两样的（不是管理员），照旧两张并排 */
+  [data-page="people"] .printers:not(:has(> .long[hidden])) { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 2.2fr); }
+  .printers:not(:has(> .long[hidden])) > .long { grid-area: 1 / 2 / -1; }
+  .printers:not(:has(> .long[hidden])) > .long ~ .long { grid-column: 3; }
+}
+.body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .75rem; margin-top: .75rem; }
+.me, .groups li, .did { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .6rem; }
+.me b { font-size: 1.286rem; }
+.groups, .groups li, .did { min-width: 0; }
+code { color: var(--muted); font-size: .85rem; }
+.me b, td, .did span, code { overflow-wrap: anywhere; }   /* 表里哪一格都可能很长：人名、「替谁办的」（最多 80 个字）、已经不用的打印机的名字 */
+.body > a { justify-self: start; }
+.body > a, .row > a { color: var(--violet-ink); }
+.row > .row { min-width: 0; max-width: 100%; }             /* 筛选框里最长的一项（程序名可以有 64 个字）不能把手机上的页面撑宽 */
+select { min-width: 0; min-height: var(--ctl-h); max-width: 100%; padding: 0 .6rem; border: 1px solid var(--line); border-radius: var(--radius-input); background: var(--surface); color: var(--ink); font: 500 var(--ctl-fs) var(--font-sans); }
+@media (pointer: coarse) { select { min-height: 44px; } .body > a, .row > a { padding: .7rem 0; } }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .5rem 1rem .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+td:last-child { overflow-wrap: normal; }                   /* 最后一栏只有几个短词：别的栏再长，也不把它挤到从词中间断开 */
+td time { white-space: nowrap; }
+td .muted { display: block; font-size: .85rem; }
+@media (max-width: 899px) {                                /* 手机：一行变成一小块，每个值前面写着它是哪一栏 */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }      /* 表头不显示、不占地方，读屏软件照样读 */
+  table, tbody, tbody tr { display: block; }
+  tr { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  td { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: .6rem; padding: .15rem 0; border: 0; }
+  td::before { content: attr(data-label); color: var(--muted); }
+}

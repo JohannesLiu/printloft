@@ -1,0 +1,65 @@
+/* 摄像头画面占满卡片宽度，进度环缩小叠在右下角；没有进度时不显示环。 */
+.media:has(> .loft-cam) { position: relative; grid-template-columns: 1fr; }
+.loft-cam { position: relative; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; overflow: hidden; cursor: zoom-in; background: #101418; color: #c9d1d9; }
+.loft-cam canvas { display: block; width: 100%; height: 100%; }
+.loft-cam span { position: absolute; inset: auto 12px 12px; font: 13px/1.4 var(--font); text-align: left; }
+.loft-cam:focus-visible { outline: 3px solid var(--printing); outline-offset: 2px; }
+.loft-cam ~ .ring { position: absolute; right: 10px; bottom: 10px; width: 92px; border-radius: 50%; background: color-mix(in srgb, var(--surface) 86%, transparent); pointer-events: none; }
+.loft-cam ~ .ring .ring-text b { font-size: 21px; }
+.loft-cam ~ .ring .ring-text small { font-size: 10px; margin-top: 2px; }
+.ring-text small:lang(zh) { white-space: pre-line; word-spacing: -.2em; line-height: 1.15; }  /* 「还剩 12 小时 45 分」一行放不进那个圈，词表里分成了两行 */
+.loft-cam ~ .ring .ring-text b:lang(zh) { font-size: 18px; }
+.card.row .lc-time:lang(zh) { word-spacing: -.2em; }      /* 列表里「23 小时 45 分 · 周日 12:16」：上游这一列只有 158 宽 */
+.card:not([data-state="printing"], [data-state="preparing"], [data-state="paused"]) .loft-cam ~ .ring { display: none; }
+/* 校准中：和「打印中」「暂停」都分得开的颜色 */
+.card:has(.pill.loft-busy) { --state: #0d9488; }
+/* 打印板没清：黄色提示条压在画面下沿，和「已取走」按钮一起 */
+.card:has(.pill.loft-left) { --state: var(--paused); }
+.loft-plate { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: color-mix(in srgb, var(--paused) 24%, var(--surface)); color: var(--ink); }
+:root:root:root:root:root .loft-plate .btn { border-color: var(--paused); }  /* 「已取走」的黄边，和「总览」「控制」一样；要压过上游的 .btn（悬停那条 0,6,0） */
+.loft-cam ~ .loft-plate { position: absolute; inset: auto 0 0; border-radius: 0 0 var(--radius-row) var(--radius-row); }
+/* 卡片宽一些，别只占屏幕一角（只管 Full，其它几种排法不动）；宽了以后几个小按钮排成一行 */
+@media (min-width: 900px) { body[data-view="full"] .grid { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); } }
+@media (min-width: 1800px) { body[data-view="full"] .grid { grid-template-columns: repeat(auto-fill, minmax(600px, 1fr)); } }
+/* 只有一台打印机：不把卡片拉满，不然画面占掉一屏，状态和按钮都在屏幕下面 */
+@media (min-width: 900px) { body[data-view="full"] .grid > .card:only-child { width: 100%; max-width: 760px; } }
+@media (min-width: 2400px) { body[data-view="full"] .grid > .card:only-child { max-width: 1400px; } }
+/* 带鱼屏：两台各占一半，卡片里左边画面、右边数据 */
+@media (min-width: 2400px) {
+  body[data-view="full"] .grid { grid-template-columns: repeat(auto-fit, minmax(900px, 1fr)); }
+  body[data-view="full"] .grid > .card { display: grid; grid-template: auto 1fr auto / minmax(0, 1.8fr) minmax(0, 1fr); column-gap: 20px; }
+  body[data-view="full"] .grid > .card > .card-head { grid-column: 1 / -1; }
+  body[data-view="full"] .grid > .card > .media { grid-area: 2 / 1 / 4 / 2; align-self: start; }
+}
+/* 没有任务：Done at、Layer、Elapsed 三格都是空的，只剩三个标签，像数据坏了。三格全空才收起来，有一格有数就都留着 */
+.facts:has(> .fact:nth-child(1) > dd:empty):has(> .fact:nth-child(2) > dd:empty):has(> .fact:nth-child(3) > dd:empty) > .fact:is(:nth-child(1), :nth-child(2), :nth-child(3)) { display: none; }
+body[data-view="full"] .icon-stack { grid-template-rows: 36px; }
+body[data-view="full"] .icon-stack > * { grid-row: 1; }
+body[data-view="full"] .icon-stack > .icon-ph { display: none; }
+/* 「紧凑」：几个小按钮上游排成两行、空位也占着，一高一低，还把名字挤得只剩几个字。排到名字下面，一行摆齐；名字还放不下就折行，不截断 */
+.card.compact .card-head { flex-wrap: wrap; }
+.card.compact .card-head .icon-stack { flex: 1 0 100%; margin-left: 0; grid-template-rows: 36px; }
+.card.compact .icon-stack > * { grid-row: 1; }
+.card.compact .icon-stack > .icon-ph { display: none; }
+.card.compact .card-name h3 { white-space: normal; }
+.card.compact .loft-plate { flex-wrap: wrap; }          /* 英文的「Done, it's clear」和前面那句并排放不下，会伸到卡片外面被切掉：放不下就换到下一行 */
+/* 在打的时候，进度用的是耗材的颜色：白的、浅灰的和底下那一条差不多，看着像没开始打（深色界面上是黑的）。描一圈细边 */
+.card:is([data-state="printing"], [data-state="preparing"], [data-state="paused"]) .ring .arc { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 70%, transparent)) drop-shadow(0 0 1px color-mix(in srgb, var(--ink) 70%, transparent)); }
+:root:root:root .card:is([data-state="printing"], [data-state="preparing"], [data-state="paused"]) .bar > * { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent); }
+/* 点开的大画面、摄像头墙：画在 canvas 上，尺寸规则照抄上游给 img 的那几条 */
+#camDlg .cam-view { position: relative; }
+.cam-view canvas { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100vh - 110px); object-fit: contain; }
+.cam-dlg.full .cam-view canvas { height: 100dvh; max-height: none; aspect-ratio: auto; }
+.cam-dlg.full:has(canvas:not([hidden])) .sheet-head > div { visibility: hidden; }  /* 名称已经叠在画面上 */
+.cam-view canvas[hidden], .cam-open img:has(+ canvas) { display: none; }
+.cam-view canvas:not([hidden]) ~ #camMsg { position: absolute; inset: auto 0 0; }
+.cam-open { position: relative; }
+.cam-open canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cam-open canvas ~ .cam-msg { position: absolute; inset: auto 0 0; }
+
+/* 几页右边都给滚动条留着一条，顶栏下面那一行到不了边，右上角像缺了一块。别的页在框里：那一条透出的是框自己的底色，所以把框最上面涂成和那一行一样
+   （36 的按钮，上下各 12，再加一条边线）。「设备」页没有框，那一条只认一种颜色（渐变不算），就和页面的底色一样：涂成顶栏的颜色，会是从上到下一条色带 */
+@media (min-width: 900px) { .app-frame { background: linear-gradient(var(--surface) 60px, var(--line) 60px 61px, var(--bg) 61px); } }
+
+/* 页签按 PF_APPS 里的顺序排，「总览」在最前；上游把自己的首页固定在第一个 */
+#modeSeg [data-mode="floor"] { order: 0; }

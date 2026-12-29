@@ -1,0 +1,116 @@
+/* 颜色、字体、圆角和首页（上游 pf-ui.css）一样；首页里选的深色 / 浅色由标签栏写在 data-theme 上。 */
+@font-face { font-family: "Inter"; src: url("/static/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Inter Tight"; src: url("/static/fonts/inter-tight-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root:root { color-scheme: light dark; --bg: light-dark(#F2F2F5, #0E0E11); --card: light-dark(#FFFFFF, #1A1A1F); --text: light-dark(#1D1D1F, #F5F5F7);
+  --muted: light-dark(#6E6E73, #A1A1AA); --border: light-dark(#E3E3E8, #2A2A31); --field-border: light-dark(#8E8E93, #8E8E96); --selected: light-dark(#E6F0FC, #16253D);
+  --accent: light-dark(#0A66D6, #3B8EFF); --accent-text: light-dark(#FFFFFF, #0E0E11); --accent-fill: var(--accent); --accent-light: light-dark(#0A66D6, #8DBBFF);
+  --ok: light-dark(#1E9E5A, #34D07F); --warn: light-dark(#C27A0A, #FFB340); --warn-text: light-dark(#9A5F06, #FFB340); --red: light-dark(#D7263D, #FF5A66); --shadow: 0 1px 2px rgb(0 0 0 / .05); }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body { font-family: "Inter", system-ui, "Segoe UI", sans-serif; }
+h2, .p-name, .page-head h2 { font: 700 18px/1.35 "Inter Tight", "Inter", system-ui, sans-serif; letter-spacing: -.01em; }
+h2 { margin-top: 0; }
+h3 { font-size: 13px; text-transform: none; letter-spacing: 0; }
+.note { word-break: keep-all; }        /* 别把「切片」拆成两行 */
+.card { padding: 16px; border-radius: 14px; animation: none; }
+button, .btn, select, input[type="number"] { border-radius: 8px; }
+button, .btn { font-weight: 500; }
+.primary:disabled { opacity: 1; border-color: var(--border); background: var(--border); color: var(--muted); }   /* 还不能点的大按钮：上游是整个调成半透明，深色时字只剩 2.4:1 */
+.badge { background: none; font-size: 13px; }
+.choice[aria-checked="true"], .controls button[aria-pressed="true"] { background: var(--selected); border-color: transparent; color: var(--accent-light); }   /* 选中的样子同「控制」 */
+/* 上游的字和按钮按手机做的（16px / 44px）；用鼠标时和其它几页一样大 */
+@media (pointer: fine) {
+  :root, body { font-size: 14px; }
+  :root:root :is(button:not(.p-card), .btn, select, input[type="number"]) { min-height: 36px; padding-block: 0; }
+  :root:root :is(details.fold > summary, .mc-name, .check-row) { min-height: 36px; }
+  /* 设置框和开打那一块，上游另有带 id 的规则（44px），上面两条压不过：一起改，不然同一个框里一半 36 一半 44 */
+  :root:root :is(#settings input:not([type=checkbox]), #settings select, #pd-printer-row select) { min-height: 36px; padding-block: 0; }
+  :root:root #settings .check-row { min-height: 36px; }
+}
+
+/* 顶栏下面那一行，五页都一样高、一样的底色。标题就是顶栏里亮着的页签；单独打开（没有顶栏）时才显示大标题 */
+:root { --page-x: 28px; scrollbar-gutter: stable; }
+@media (max-width: 899px) { :root { --page-x: 16px; } }
+@media (max-width: 559px) { :root { --page-x: 12px; } }
+header { align-items: center; gap: 8px; max-width: none; margin: 0 0 20px; padding: 12px var(--page-x); border-bottom: 1px solid var(--border); background: var(--card); }
+.framed header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (min-width: 900px) {                          /* 宽屏才钉在顶上；手机上钉着，半屏都是它 */
+  header { position: sticky; top: 0; z-index: 5; }
+  :root { scroll-padding-top: 84px; }                /* 上游点了 Print 会把那张卡片滚到最上面：留出钉着的这一行，不然卡片的标题被它盖住 */
+}
+@media (max-width: 899px) {                          /* 窄屏：一行放不下就折行，按钮里的字不拆成几行 */
+  header { flex-wrap: wrap; }
+  header .history-btn { white-space: nowrap; }
+}
+@media (max-width: 559px) { header #h-count { display: none; } }                   /* 手机：「History」后面的条数不写，记录页里有 */
+#device:empty { display: none; }
+.framed #s-open svg { display: none; }     /* 紧上面就是顶栏的齿轮：这个按钮只留字 */
+header .history-btn { width: auto; border: 1px solid var(--border); font-weight: 500; }
+header .history-btn .arrow { display: none; }
+body:has(#page-start[hidden]) header .history-btn { display: none; }     /* 已经在记录 / 统计页里：不放这两个入口，上游的 Back 才回得来 */
+main { gap: 14px; padding: 0 var(--page-x) 28px; }
+
+/* 一列（窄屏）时栏目不成盒子，里面的卡片直接排进上游原来的那一列。 */
+.loft-col { display: contents; }
+.loft-head { margin-bottom: 14px; }
+.loft-head > * { margin: 0; }
+.loft-col-quick h2:not(.loft-head h2) { font: 600 1rem/1.5 "Inter", system-ui, sans-serif; letter-spacing: 0; }   /* 「快速切片」下面的几步 */
+#f-camera { display: none; }   /* 上游那路视频会和共用的那路抢打印机 */
+
+.loft-shot { position: relative; margin: .25rem 0 .75rem; }
+.loft-shot canvas { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #101418; }
+.loft-shot span { position: absolute; inset: auto .75rem .6rem; color: #c9d1d9; font-size: .875rem; }
+
+.loft-files .loft-title { display: flex; justify-content: space-between; gap: .5rem; }
+.loft-files .loft-title strong { overflow-wrap: anywhere; }
+.loft-files .loft-colors { display: flex; gap: .2rem; flex: none; }
+.loft-files .muted { font-size: .875rem; }
+.loft-files .buttons { flex-wrap: wrap; gap: 5px; }                        /* 宽屏时五个按钮一行放得下：这两个数加上下面分栏里文件那一栏至少 448px */
+.loft-files .list .buttons :is(button, .btn) { padding-inline: 8px; white-space: nowrap; }
+.loft-view { width: min(960px, 94vw); border: 0; border-radius: 14px; padding: 1rem; background: var(--card, Canvas); color: inherit; }
+.loft-view::backdrop { background: rgb(0 0 0 / 60%); }
+.loft-view .loft-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.loft-view h2 { margin: 0; overflow-wrap: anywhere; }
+.loft-view canvas { display: block; width: 100%; height: min(60vh, 560px); margin: .75rem 0; border-radius: 10px; background: #101418; cursor: grab; touch-action: pan-y; }
+.loft-view canvas:active { cursor: grabbing; }
+.loft-layer:not([hidden]) { display: flex; align-items: center; gap: .75rem; }
+.loft-layer input { flex: 1; }
+.loft-layer output { min-width: 6em; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .loft-files .buttons :is(.btn, .primary) { flex: 0 1 auto; width: auto; } }
+.loft-new { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* 打印板上还有东西：上游写的是闲着（data-loft-idle，print-wide.js 记的）时，换成我们排在它后面的那一句；它写别的（在打、离线……）时不换 */
+.loft-left, .badge[data-loft-idle]:not([hidden]):has(+ .loft-left:not([hidden])) { display: none; }
+.badge[data-loft-idle]:not([hidden]) + .loft-left:not([hidden]) { display: inline-flex; }
+.loft-left .dot { background: var(--warn); }
+.p-card:has([data-loft-idle] + .loft-left:not([hidden])) .pimg .screen-status { fill: var(--warn); }
+
+/* 打印机的卡片和别的几页一个摆法：名字在左，状态在右；一行放不下时状态换到下一行，不去挤名字 */
+.p-text { display: flex; flex-wrap: wrap; gap: .2rem .75rem; align-items: center; }
+.p-name { flex: 1 0 auto; max-width: 100%; overflow-wrap: anywhere; }
+.p-info { flex: 1 0 100%; }
+.overview { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }     /* 上游按放得下几张留位，超宽屏上两台只占三分之二，名字被挤成三行：有几台就分几份 */
+.p-arrow { display: grid; place-items: center; width: 16px; height: 16px; font-size: 0; }      /* 上游的 ▾ 只有几个像素大，换成 16px 的箭头；转不转还是上游说了算 */
+.p-arrow::before { content: ""; width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+/* 小图里的动画停不停，跟着系统的「减少动态效果」就够了；这个按钮写着 Pause motion，像是让打印机停 */
+#motion { display: none; }
+
+.badge.calibrating .dot { background: #0d9488; }
+.pimg.calibrating .screen-status { fill: #0d9488; }
+
+/* 知道现在看的那台有 ACE 才写的几块：料盘、料槽、开打时烘干。什么时候算知道，见 print-wide.js 第 7 节 */
+:root:not(.loft-ace) :is([data-i18n="spools.title"], #spools-short, #f-spools, [data-i18n="options.color"], #slot-choice, [data-i18n="pd.dryingNote"]) { display: none; }
+
+/* 三栏：打印机 | 文件 | 快速切片 */
+@media (min-width: 1200px) {
+  main, footer { max-width: none; }
+  #page-start:not([hidden]) { grid-template-columns: 1.1fr minmax(448px, 1fr) 1fr; align-items: start; }
+  .loft-col { display: grid; gap: 14px; min-width: 0; }
+  #page-history, #page-stats { max-width: 1800px; }
+  #history { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); align-items: start; }
+}
+/* 四栏：快速切片自己再分两栏 */
+@media (min-width: 1700px) {
+  #page-start:not([hidden]) { grid-template-columns: 1.25fr minmax(448px, 1fr) 2fr; }
+  .loft-col-quick { grid-template-columns: 1fr 1fr; align-items: start; }
+}
