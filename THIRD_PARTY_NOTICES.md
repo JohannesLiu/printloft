@@ -51,7 +51,7 @@ This is a changed version, December 2026:
 ### The screenshots
 
 They show the pages of PF PrintFloor (with its name and logo), PancakeSlicer and kobra-s1-print, together with ours. The small picture of the Kobra S1 and the drawing of its plate ("Double Sided PEI Sheet") on
-`slicer.png` are Anycubic's; PancakeSlicer ships them with its printer profiles (AGPL-3.0). The drawing of the printer on `print.png` is from kobra-s1-print. The printers, the prints and the file names are invented.
+`slicer.png` are Anycubic's; PancakeSlicer ships them with its printer profiles (AGPL-3.0). The drawing of the printer on `print.png` is from kobra-s1-print. The pictures were taken on an installation with two real printers; names, addresses, file names and parts are masked.
 
 ### The MIT licence of the parts above
 
